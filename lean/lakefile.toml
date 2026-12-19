@@ -1,0 +1,7 @@
+name = "cherly_persymmetric"
+version = "0.1.0"
+defaultTargets = ["CherlyPersymmetric"]
+
+[[lean_lib]]
+name = "CherlyPersymmetric"
+moreLeanArgs = ["-DwarningAsError=true"]

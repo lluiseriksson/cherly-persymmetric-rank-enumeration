@@ -1,0 +1,557 @@
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Fq}{\mathbb{F}_q}
+\newcommand{\Ftwo}{\mathbb{F}_2}
+\newcommand{\qbin}[3]{\begin{bmatrix}#1\\#2\end{bmatrix}_{#3}}
+\newcommand{\qbinY}[2]{\begin{bmatrix}Y; q\\#1, #2\end{bmatrix}}
+\newcommand{\qbinq}[3]{\begin{bmatrix}#1; q\\#2, #3\end{bmatrix}}
+\newcommand{\qint}[2]{[#1]_{#2}}
+\newcommand{\GL}{\operatorname{GL}}
+
+\title[Rank Enumeration of Stacked $2 \times k$ Hankel Matrices]{Exact Rank Enumeration of Stacked $2 \times k$ Hankel Matrices over Finite Fields and Resolution of Cherly's Conjectures}
+\author{Lluis Eriksson}
+\address{AIRR Science}
+\email{editor@airr.science}
+\date{December 2026}
+
+\begin{document}
+
+\begin{abstract}
+For a finite field $\Fq$ of order $q$ and integers $n \ge 0$, $k \ge 1$, let $\Gamma_i(n, k; q)$ denote the number of $2n \times k$ matrices over $\Fq$ formed by stacking $n$ independently chosen $2 \times k$ Hankel blocks (the $n$-times persymmetric matrices studied over $\Ftwo$ by Cherly, arXiv:1209.6006, 2012) of rank $i$. We resolve all conjectures in Cherly (arXiv:1209.6006) unconditionally and generalize the enumeration to every finite field $\Fq$ and all parameters $n, k, i$.
+
+All main results are proved analytically. First, by degree truncation we prove that the number of $d$-dimensional $\Fq$-subspaces $L \subseteq \Fq[T]_{<k}$ satisfying $\dim_{\Fq}(L + TL) = d + s$ equals
+\[
+c_q(k, d, s) = q^{s(s-1)} \qbin{k - d + 1}{s}{q} \qbin{d - 1}{s - 1}{q}
+\]
+for all $k \ge 1$, $1 \le d \le k$, and $1 \le s \le \min(d, k - d + 1)$ (Theorem~\ref{thm:shift}). Second, M\"obius inversion on the subspace lattice $\mathcal{L}(\Fq[T]_{<k})$ produces an exact closed-form sum for $\Gamma_i(n, k; q)$ and a canonical bivariate polynomial $P_i(X, Y) \in \mathbb{Q}(q)[X, Y]$ such that $\Gamma_i(n, k; q) = P_i(q^n, q^k)$ for all $k > i$ and all $n \ge 0$, while at the diagonal boundary $k = i \ge 1$ we have $\Gamma_i(n, i; q) = P_i(q^n, q^i) + \prod_{j=0}^{i}(q^n - q^j)$ (Theorem~\ref{thm:mobius}). Third, viewing each matrix as a $2 \times k$ block-Hankel matrix yields a walk-core bound proving $\deg_Y P_i(X, Y) \le \lfloor i/2 \rfloor$ and exact leading coefficients $q^n$ for $i = 2n$ ($n \ge 1$) and $q^{n-1}(q^n - 1)\qint{n+1}{q}$ for $i = 2n - 1$ ($n \ge 1$) (Lemma~\ref{lem:walk}). Fourth, combining upper negation with Cauchy's $q$-binomial theorem shows that $P_i(q^n, q^k) = 0$ for all $0 \le n \le k \le i - 1$; this immediately establishes the full-rank product formula $\Gamma_{2n}(n, k; q) = q^n \prod_{j=1}^{n}(q^k - q^{2n-j}) = |\GL_n(\Fq)|\, q^{n(n+1)} \qbin{k-n}{n}{q}$ for all $n \ge 1$ and $k \ge 2n$ (Cherly's Eq.~(1.4) for all $q$) and a new companion corank-$1$ product formula $\Gamma_{2n-1}(n, k; q) = q^{n-1}(q^n - 1)\qint{n+1}{q} \prod_{j=1}^{n-1}(q^k - q^{2n-1-j})$ for all $n \ge 1$ and $k \ge 2n - 1$ (Theorem~\ref{thm:fullrank}). Fifth, we prove Cherly's Eqs.~(1.2), (1.5), (1.6), and Lemma~6.1 (Eq.~(6.2)) for all $q$, prove the corrected form of Eq.~(1.3) for all $k > i$ and all $k = i$ with $n \le i \le 2n$ while identifying the sharp boundary exception $\Gamma_k(n, k; q) - P_k(q^n, q^k) = \prod_{j=0}^{k}(q^n - q^j) > 0$ at $k = i < n$, and give an explicit analytical triangular-grid certificate for $P_8(X, Y)$ at $q = 2$ matching Cherly's Lemma~7.2 (Theorem~\ref{thm:cherly}).
+
+In addition to the analytical proofs, companion scripts provide finite exact verification (\texttt{verify\_zero\_float.py} and \texttt{tests/test\_cherly.py}), a $60$-digit \texttt{mpmath} numerical cross-check (\texttt{hp\_check.py}; numerical cross-check only, not a proof of exactness), and Pure-\texttt{Init} Lean~4.36.0 kernel checks of core universal algebraic identities plus $9$ finite certificates ($31$ audited declarations, axioms in $\{\mathrm{propext},\allowbreak\mathrm{Quot.sound}\}$). See Appendix~A for exact verification scope and coverage.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $\Fq$ be a finite field of order $q$, and let $n \ge 0$ and $k \ge 1$ be integers. Given $n$ vectors
+$\mathbf{v}^{(r)} = (\alpha_1^{(r)}, \alpha_2^{(r)}, \dots, \alpha_{k+1}^{(r)}) \in \Fq^{k+1}$ for $r = 1, \dots, n$,
+form the $2n \times k$ matrix $M = M(\mathbf{v}^{(1)}, \dots, \mathbf{v}^{(n)}) \in \Fq^{2n \times k}$ obtained by stacking the $n$ Hankel blocks
+\begin{equation}\label{eq:stacked}
+H_2(\mathbf{v}^{(r)}) =
+\begin{pmatrix}
+\alpha_1^{(r)} & \alpha_2^{(r)} & \cdots & \alpha_k^{(r)} \\
+\alpha_2^{(r)} & \alpha_3^{(r)} & \cdots & \alpha_{k+1}^{(r)}
+\end{pmatrix} \in \Fq^{2 \times k}.
+\end{equation}
+Let $\Gamma_i(n, k; q)$ denote the number of $n$-tuples $(\mathbf{v}^{(1)}, \dots, \mathbf{v}^{(n)}) \in (\Fq^{k+1})^n$ of rank $i$, i.e., satisfying $\operatorname{rank}_{\Fq} M(\mathbf{v}^{(1)}, \dots, \mathbf{v}^{(n)}) = i$. Since $M$ has size $2n \times k$, we have $\Gamma_i(n, k; q) = 0$ unless $0 \le i \le \min(2n, k)$, and
+\[
+\sum_{i=0}^{\min(2n, k)} \Gamma_i(n, k; q) = q^{n(k+1)}.
+\]
+For $n = 0$, the empty matrix has rank $0$, so $\Gamma_0(0, k; q) = 1$ and $\Gamma_i(0, k; q) = 0$ for $i \ge 1$.
+
+For $q = 2$, the matrix $M$ is precisely the matrix in Eq.~(1.1) of Cherly~\cite{Cherly12}, who denoted $\Gamma_i(n, k; 2)$ by $\Gamma_i^{[2, \dots, 2]^T \times k}$. Building on Daykin's classical enumeration of scalar Hankel matrices~\cite{Daykin60} and a series of Laurent-series exponential-sum calculations over $\Ftwo((T^{-1}))$ for small $n$ and $k$, Cherly~\cite{Cherly12} postulated the following statements for $q = 2$:
+\begin{itemize}
+\item \textbf{Eq.~(1.2):} For $i < \min(2n, k)$, $\Gamma_i(n, k; 2) = (2^{i+1} - 1) 2^{in} + \sum_{j=0}^{i-1} a_j^{(i)}(k) 2^{jn}$ with coefficients $a_j^{(i)}(k)$ independent of $n$, and moreover $\Gamma_i(n, k; 2)$ is divisible by $\prod_{m=0}^{\lfloor (i-1)/2 \rfloor} (2^n - 2^m)$ with quotient a polynomial in $2^n$ of degree $i - 1 - \lfloor (i-1)/2 \rfloor$ and leading coefficient $2^{i+1} - 1$.
+\item \textbf{Eq.~(1.3):} For $i \le \min(2n, k)$, $\Gamma_i(n, k; 2) = \sum_{j=0}^{\lfloor i/2 \rfloor} b_j^{(i)}(n) 2^{jk}$ with coefficients $b_j^{(i)}(n)$ independent of $k$.
+\item \textbf{Eq.~(1.4):} For $k \ge 2n$, $\Gamma_{2n}(n, k; 2) = 2^n \prod_{j=1}^{n} (2^k - 2^{2n-j})$.
+\item \textbf{Eq.~(1.5):} For $k < 2n$, $\Gamma_k(n, k; 2) = 2^{n(k+1)} - \sum_{i=0}^{k-1} \Gamma_i(n, k; 2)$.
+\item \textbf{Eq.~(1.6) and Lemma~6.1 (Eq.~(6.2)):} For $i \ge 2$ and $k > i$, $a_{i-1}^{(i)}(k) = a(i) 2^k + b(i)$ with
+\[
+a(i) = \frac{2^{2i-1} - 3 \cdot 2^{i-1} + 1}{3 \cdot 2^{i-3}}, \qquad b(i) = -\frac{2^{2i+3} - 15 \cdot 2^i + 7}{3}.
+\]
+\item \textbf{Lemma~7.2:} An explicit bivariate polynomial expression for $\Gamma_8(n, k; 2)$ valid for $k \ge 9$, reproduced explicitly in Theorem~\ref{thm:cherly}(g).
+\end{itemize}
+
+In this paper we give a short, elementary proof (relying only on standard $q$-binomial identities recalled in Section~2) resolving all of these statements over every finite field $\Fq$. Our approach avoids exponential sums entirely and rests on two dual viewpoints of the same matrix $M$:
+\begin{enumerate}
+\item \emph{Right-kernel viewpoint:} Identifying $\Fq^{k+1}$ with $(\Fq[T]_{\le k})^*$ and the domain $\Fq^k$ of $M$ with $\Fq[T]_{<k}$, we have $L \subseteq \ker M$ if and only if each $\mathbf{v}^{(r)}$ vanishes on $L + TL$. Exact enumeration of $d$-dimensional subspaces $L \subseteq \Fq[T]_{<k}$ by $\dim(L + TL)$ (Theorem~\ref{thm:shift}) combined with M\"obius inversion yields a closed-form bivariate polynomial $P_i(X, Y)$ (Theorem~\ref{thm:mobius}).
+\item \emph{Block-Hankel walk viewpoint:} Reordering the rows of $M$ by block coordinate gives a $2 \times k$ block-Hankel matrix $M' = \binom{\mathbf{a}_1 \cdots \mathbf{a}_k}{\mathbf{a}_2 \cdots \mathbf{a}_{k+1}}$ with $\mathbf{a}_j \in V = \Fq^n$. Thus $\operatorname{rank} M$ equals the dimension of the span of the consecutive pairs $(\mathbf{a}_j, \mathbf{a}_{j+1})$ inside $V \oplus V$, immediately controlling the degree in $Y = q^k$ and the leading terms for $i = 2n$ and $i = 2n - 1$ (Lemma~\ref{lem:walk}).
+\end{enumerate}
+
+We also clarify a sharp boundary exception in the literal wording of Eq.~(1.3): while Eq.~(1.3) holds for all $k > i$ and for $k = i$ whenever $n \le i \le 2n$, it fails at $k = i < n$ by the strictly positive correction $\prod_{j=0}^{k}(q^n - q^j)$.
+
+\section{Preliminaries and \texorpdfstring{$q$}{q}-Binomial Notation}
+
+Let $q$ be a prime power. For integers $m \ge 0$, define the $q$-integer $\qint{m}{q} = \sum_{j=0}^{m-1} q^j$ (with $\qint{0}{q} = 0$, so $(q - 1)\qint{m}{q} = q^m - 1$ for all $m \ge 0$) and the $q$-factorial $\qint{m}{q}! = \prod_{j=1}^{m} \qint{j}{q}$ (with $\qint{0}{q}! = 1$). For arbitrary integers $m, r \in \mathbb{Z}$, define the Gaussian binomial coefficient
+\[
+\qbin{m}{r}{q} =
+\begin{cases}
+\displaystyle\prod_{j=0}^{r-1} \frac{q^{m-j} - 1}{q^{j+1} - 1} & \text{if } r \ge 0, \\
+0 & \text{if } r < 0.
+\end{cases}
+\]
+For integers $0 \le r \le m$, $\qbin{m}{r}{q}$ counts the $r$-dimensional $\Fq$-subspaces of an $m$-dimensional $\Fq$-vector space, and vanishes for $r > m \ge 0$. For negative upper argument $-u$ ($u \ge 1$) and $r \ge 0$, factoring $-q^{-u-j}$ from each numerator term yields the upper-negation identity
+\begin{equation}\label{eq:upper_neg}
+\qbin{-u}{r}{q} = (-1)^r q^{-ru - \binom{r}{2}} \qbin{u + r - 1}{r}{q}.
+\end{equation}
+We use both $q$-Pascal identities, valid for all integers $m, r \ge 0$:
+\begin{align}
+\qbin{m+1}{r+1}{q} &= \qbin{m}{r+1}{q} + q^{m-r} \qbin{m}{r}{q}, \label{eq:qpascalL} \\
+\qbin{m+1}{r+1}{q} &= q^{r+1} \qbin{m}{r+1}{q} + \qbin{m}{r}{q}, \label{eq:qpascalR}
+\end{align}
+as well as Cauchy's finite $q$-binomial theorem, valid for all integers $N \ge 0$ and all $z$ in a commutative ring:
+\begin{equation}\label{eq:qbinom_thm}
+\sum_{s=0}^{N} (-1)^s q^{\binom{s}{2}} \qbin{N}{s}{q} z^s = \prod_{j=0}^{N-1} (1 - z q^j).
+\end{equation}
+Note that $|\GL_n(\Fq)| = \prod_{j=0}^{n-1}(q^n - q^j) = q^{\binom{n}{2}}(q - 1)^n \qint{n}{q}!$ for all $n \ge 0$. Moreover, any identity between rational functions in $\mathbb{Q}(q)$ that holds for every prime power $q$ holds identically in $\mathbb{Q}(q)$, since the set of prime powers is infinite.
+
+\section{Exact Subspace Shift-Expansion Enumeration}
+
+For each integer $k \ge 1$, let $\Fq[T]_{<k}$ denote the $k$-dimensional space of polynomials of degree strictly less than $k$ (with $\Fq[T]_{<0} = \{0\}$), and identify $\Fq[T]_{<k}$ as a subspace of $\Fq[T]_{\le k} = \Fq[T]_{<k+1}$. For any subspace $L \subseteq \Fq[T]_{<k}$, we have $L + TL \subseteq \Fq[T]_{\le k}$.
+
+\begin{lemma}\label{lem:shift_bounds}
+Let $k \ge 1$ and let $L \subseteq \Fq[T]_{<k}$ be a subspace of dimension $d \ge 1$. Write $s = \dim_{\Fq}(L + TL) - d$. Then $1 \le s \le \min(d, k - d + 1)$.
+\end{lemma}
+
+\begin{proof}
+Since $L \subseteq L + TL$ and $\dim(L + TL) \le \dim L + \dim(TL) = 2d$, we have $0 \le s \le d$. Since $L + TL \subseteq \Fq[T]_{\le k}$, we have $d + s \le k + 1$, so $s \le k - d + 1$. Finally, if $s = 0$, then $TL \subseteq L$; taking a nonzero polynomial $f \in L$ of maximal degree $\delta < k$ yields $Tf \in L$ of degree $\delta + 1 > \delta$, a contradiction. Thus $s \ge 1$.
+\end{proof}
+
+\begin{theorem}[Subspace Shift-Expansion Count]\label{thm:shift}
+For every finite field $\Fq$ and all integers $k \ge 1$, $1 \le d \le k$, and $1 \le s \le \min(d, k - d + 1)$, the number $c_q(k, d, s)$ of $d$-dimensional $\Fq$-subspaces $L \subseteq \Fq[T]_{<k}$ such that $\dim_{\Fq}(L + TL) = d + s$ is
+\begin{equation}\label{eq:c_formula}
+c_q(k, d, s) = q^{s(s-1)} \qbin{k - d + 1}{s}{q} \qbin{d - 1}{s - 1}{q}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Extend $c_q(k, d, s)$ to all integers by setting $c_q(k, d, s) = 0$ whenever $d < 1$, $d > k$, $s < 1$, or $s > \min(d, k - d + 1)$. Define $\widetilde{c}_q(k, d, s)$ to be the right-hand side of~\eqref{eq:c_formula} when $1 \le d \le k$, and $0$ otherwise. For $1 \le d \le k$, both $k - d + 1$ and $d - 1$ are nonnegative integers, so $\widetilde{c}_q(k, d, s) = 0$ whenever $s < 1$ or $s > \min(d, k - d + 1)$. We proceed by induction on $k \ge 1$.
+
+\emph{Base case $d = 1$ (including $k = 1$).} Every $1$-dimensional subspace $L \subseteq \Fq[T]_{<k}$ has $s = 1$ by Lemma~\ref{lem:shift_bounds}, so $c_q(k, 1, s) = \qint{k}{q} \delta_{s, 1} = \widetilde{c}_q(k, 1, s)$.
+
+\emph{Boundary case $d = k$.} The unique $k$-dimensional subspace $L = \Fq[T]_{<k}$ has $L + TL = \Fq[T]_{\le k}$ of dimension $k + 1$, so $c_q(k, k, s) = \delta_{s, 1} = \widetilde{c}_q(k, k, s)$.
+
+\emph{Inductive step ($2 \le d < k$).} Note that $k \ge 3$ and $1 \le d - 1 \le k - 2$, so every triple appearing below with second argument $d - 1$ lies in the admissible range $1 \le d - 1 \le k'$. For any $d$-dimensional subspace $L \subseteq \Fq[T]_{<k}$, define the hyperplane intersection $L_0 := L \cap \Fq[T]_{<k-1} \subseteq \Fq[T]_{<k-1}$. There are two disjoint cases.
+
+\emph{Case 1: $\dim L_0 = d$.} Then $L \subseteq \Fq[T]_{<k-1}$, and $\dim(L + TL)$ is unchanged when viewed in $\Fq[T]_{\le k-1}$. The count of such $L$ with $\dim(L + TL) = d + s$ is $c_q(k - 1, d, s)$.
+
+\emph{Case 2: $\dim L_0 = d - 1$.} Then $L = L_0 \oplus \langle p \rangle$ for a polynomial $p \in \Fq[T]_{<k} \setminus \Fq[T]_{<k-1}$ of degree $k - 1$. Let $s_0 := \dim(L_0 + TL_0) - (d - 1)$; since $d - 1 \ge 1$, Lemma~\ref{lem:shift_bounds} gives $s_0 \ge 1$. Because $L_0 + TL_0 + \langle p \rangle \subseteq \Fq[T]_{<k}$ whereas $\deg(Tp) = k$, the vector $Tp$ is linearly independent of $L_0 + TL_0 + \langle p \rangle$. Hence
+\[
+\dim(L + TL) = 1 + \dim(L_0 + TL_0 + \langle p \rangle).
+\]
+Notice that $L_0 + TL_0 \subseteq \Fq[T]_{<k-1}$ if and only if $L_0 \subseteq \Fq[T]_{<k-2}$; otherwise $(L_0 + TL_0) \cap \Fq[T]_{<k-1}$ has codimension $1$ in $L_0 + TL_0$ and contains $L_0$. For each fixed $L_0$, two polynomials $p, p' \in \Fq[T]_{<k} \setminus \Fq[T]_{<k-1}$ satisfy $L_0 \oplus \langle p \rangle = L_0 \oplus \langle p' \rangle$ if and only if $p' \in \Fq^* p + L_0$, so each extension $L$ corresponds to exactly $(q - 1) q^{d-1}$ choices of $p$, and membership in $L_0 + TL_0$ depends only on $L$ (since $L_0 \subseteq L_0 + TL_0$).
+
+\emph{Subcase 2a: $p \in L_0 + TL_0$.} Then $\dim(L + TL) = 1 + (d - 1 + s_0) = d + s_0$, forcing $s_0 = s$ and $L_0 \not\subseteq \Fq[T]_{<k-2}$. The number of such $L_0$ is $c_q(k - 1, d - 1, s) - c_q(k - 2, d - 1, s)$. For each such $L_0$, the set $(L_0 + TL_0) \setminus \Fq[T]_{<k-1}$ has size $q^{d-1+s} - q^{d-2+s} = (q - 1) q^{d-2+s}$, giving exactly $q^{s-1}$ distinct extensions $L$.
+
+\emph{Subcase 2b: $p \notin L_0 + TL_0$.} Then $\dim(L + TL) = 2 + (d - 1 + s_0) = d + s_0 + 1$, forcing $s_0 = s - 1$. Since $s_0 \ge 1$, this subcase is empty when $s = 1$. For $s \ge 2$:
+\begin{itemize}
+\item If $L_0 \subseteq \Fq[T]_{<k-2}$ (count $c_q(k - 2, d - 1, s - 1)$), then $L_0 + TL_0 \subseteq \Fq[T]_{<k-1}$, so every $p \in \Fq[T]_{<k} \setminus \Fq[T]_{<k-1}$ works; there are $q^k - q^{k-1} = (q - 1)q^{k-1}$ such $p$, giving $q^{k-d}$ extensions $L$.
+\item If $L_0 \not\subseteq \Fq[T]_{<k-2}$ (count $c_q(k - 1, d - 1, s - 1) - c_q(k - 2, d - 1, s - 1)$), then $(L_0 + TL_0) \setminus \Fq[T]_{<k-1}$ has size $(q - 1) q^{d+s-3}$, leaving $(q - 1)(q^{k-1} - q^{d+s-3})$ choices of $p$ and hence $q^{k-d} - q^{s-2}$ extensions $L$.
+\end{itemize}
+Combining Cases~1, 2a, and~2b yields, for $s = 1$,
+\begin{equation}\label{eq:rec_s1}
+c_q(k, d, 1) = c_q(k - 1, d, 1) + c_q(k - 1, d - 1, 1) - c_q(k - 2, d - 1, 1),
+\end{equation}
+and for $s \ge 2$,
+\begin{align}
+c_q(k, d, s) &= c_q(k - 1, d, s) + q^{s-1}\bigl(c_q(k - 1, d - 1, s) - c_q(k - 2, d - 1, s)\bigr) \nonumber \\
+&\quad + (q^{k-d} - q^{s-2}) c_q(k - 1, d - 1, s - 1) + q^{s-2} c_q(k - 2, d - 1, s - 1). \label{eq:rec_gen}
+\end{align}
+
+By the induction hypothesis, all terms on the right-hand sides equal $\widetilde{c}_q$. We verify that $\widetilde{c}_q$ satisfies~\eqref{eq:rec_s1} and~\eqref{eq:rec_gen}. Put $r = k - d \ge 1$. For $s = 1$, $\widetilde{c}_q(a, b, 1) = \qint{a - b + 1}{q}$ for all $1 \le b \le a$, so
+\[
+\widetilde{c}_q(k - 1, d, 1) + \widetilde{c}_q(k - 1, d - 1, 1) - \widetilde{c}_q(k - 2, d - 1, 1)
+= \qint{r}{q} + \qint{r + 1}{q} - \qint{r}{q} = \qint{r + 1}{q} = \widetilde{c}_q(k, d, 1).
+\]
+For $s \ge 2$, applying~\eqref{eq:qpascalL} gives
+\begin{align*}
+\widetilde{c}_q(k, d, s) - \widetilde{c}_q(k - 1, d, s)
+&= q^{s^2 - 2s + r + 1} \qbin{r}{s-1}{q} \qbin{d-1}{s-1}{q}, \\
+q^{s-1}\bigl(\widetilde{c}_q(k - 1, d - 1, s) - \widetilde{c}_q(k - 2, d - 1, s)\bigr)
+&= q^{s^2 - s + r} \qbin{r}{s-1}{q} \qbin{d-2}{s-1}{q}.
+\end{align*}
+Similarly, combining the last two terms of~\eqref{eq:rec_gen} via~\eqref{eq:qpascalL} and then~\eqref{eq:qpascalR} gives
+\begin{align*}
+&q^r \widetilde{c}_q(k - 1, d - 1, s - 1) - q^{s-2}\bigl(\widetilde{c}_q(k - 1, d - 1, s - 1) - \widetilde{c}_q(k - 2, d - 1, s - 1)\bigr) \\
+&\quad = q^{r + (s-1)(s-2)} \qbin{d-2}{s-2}{q} \left(\qbin{r+1}{s-1}{q} - \qbin{r}{s-2}{q}\right)
+= q^{s^2 - 2s + r + 1} \qbin{r}{s-1}{q} \qbin{d-2}{s-2}{q}.
+\end{align*}
+(When $r < s - 1$, both sides of~\eqref{eq:rec_gen} vanish identically: for $r = s - 2$, the only potentially nonzero right-hand term $\widetilde{c}_q(k - 1, d - 1, s - 1)$ has coefficient $q^{r} - q^{s-2} = 0$, matching $\qbin{r+1}{s-1}{q} - \qbin{r}{s-2}{q} = 1 - 1 = 0$; for $r < s - 2$, every term vanishes individually. When $r = s - 1$, we have $\widetilde{c}_q(k - 1, d, s) = 0$, and adding the two contributions gives $\widetilde{c}_q(k, d, s) = q^{s(s-1)}(\qbin{d-2}{s-2}{q} + q^{s-1}\qbin{d-2}{s-1}{q}) = q^{s(s-1)}\qbin{d-1}{s-1}{q}$.) Adding the second line above to the last display and applying~\eqref{eq:qpascalR} to $\qbin{d-2}{s-2}{q} + q^{s-1}\qbin{d-2}{s-1}{q} = \qbin{d-1}{s-1}{q}$ yields $q^{s^2 - 2s + r + 1} \qbin{r}{s-1}{q} \qbin{d-1}{s-1}{q} = \widetilde{c}_q(k, d, s) - \widetilde{c}_q(k - 1, d, s)$. This completes the induction.
+\end{proof}
+
+As a consistency check, summing~\eqref{eq:c_formula} over $s$ recovers $\qbin{k}{d}{q}$ by the $q$-Chu-Vandermonde identity (with $a = d - 1$, $b = k - d + 1$, $c = d$, and summation index $d - s$).
+
+\section{Exact Rank Distribution and Canonical Bivariate Polynomial}
+
+For any integers $a \ge 0$ and $m \ge 0$, define the polynomial
+\[
+\qbinY{a}{m} := \prod_{j=0}^{m-1} \frac{Y q^{-a-j} - 1}{q^{j+1} - 1} \in \mathbb{Q}(q)[Y],
+\]
+with $\qbinY{a}{0} = 1$. For every integer $k \in \mathbb{Z}$, evaluating at $Y = q^k$ gives $\qbinq{q^k}{a}{m} = \qbin{k - a}{m}{q}$ (including negative $k - a$ via~\eqref{eq:upper_neg}).
+
+For each integer $i \ge 0$, define the canonical bivariate polynomial $P_i(X, Y) \in \mathbb{Q}(q)[X, Y]$ by
+\begin{equation}\label{eq:Pi_def}
+P_i(X, Y) := \sum_{r=0}^{i} (-1)^{i-r} q^{\binom{i-r}{2}} \qbinY{r}{i - r}
+\sum_{s=1}^{r+1} q^{s(s-1)} \qbin{r+1}{s}{q} \qbinY{r+1}{s-1} X^{r+1-s}.
+\end{equation}
+In particular, $P_0(X, Y) = 1$. Notice that every summand in~\eqref{eq:Pi_def} has total degree $(i - r) + (s - 1) + (r + 1 - s) = i$ in $(X, Y)$, so $\deg_{(X,Y)} P_i(X, Y) \le i$. Every denominator factor of $P_i(X, Y)$ is of the form $q^{j+1} - 1$ ($j \ge 0$), so $P_i(X, Y)$ specializes cleanly at every prime power $q \ge 2$.
+
+\begin{theorem}[Exact Rank Formula and Boundary Identity]\label{thm:mobius}
+For every finite field $\Fq$, every $n \ge 0$, every $k \ge 1$, and every $0 \le i \le k$,
+\begin{multline}\label{eq:gamma_exact}
+\Gamma_i(n, k; q) = \delta_{i, k} q^{n(k+1)} \\
++ \sum_{d=\max(1, k-i)}^{k} (-1)^{d-k+i} q^{\binom{d-k+i}{2}} \qbin{d}{d-k+i}{q}
+\sum_{s=1}^{\min(d, k-d+1)} c_q(k, d, s)\, q^{n(k-d+1-s)}.
+\end{multline}
+Moreover:
+\begin{enumerate}
+\item[(a)] For every $i \ge 0$, every $k > i$, and every $n \ge 0$, we have $\Gamma_i(n, k; q) = P_i(q^n, q^k)$.
+\item[(b)] At the diagonal boundary $k = i \ge 1$, for every $n \ge 0$,
+\begin{equation}\label{eq:diag_boundary}
+\Gamma_i(n, i; q) = P_i(q^n, q^i) + \prod_{j=0}^{i} (q^n - q^j).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Identify $\Fq^{k+1}$ with the dual space $(\Fq[T]_{\le k})^*$ by sending $\mathbf{v} = (\alpha_1, \dots, \alpha_{k+1})$ to the linear functional $\phi_{\mathbf{v}}$ defined on the monomial basis by $\phi_{\mathbf{v}}(T^{j-1}) = \alpha_j$ ($1 \le j \le k + 1$). Identify the domain $\Fq^k$ of $M$ with $\Fq[T]_{<k}$ by sending $\mathbf{c} = (c_1, \dots, c_k)^T$ to $C(T) = \sum_{j=1}^{k} c_j T^{j-1}$. Then for every $r \in \{1, \dots, n\}$,
+\[
+\phi_{\mathbf{v}^{(r)}}(C(T)) = \sum_{j=1}^{k} c_j \alpha_j^{(r)}, \qquad
+\phi_{\mathbf{v}^{(r)}}(T C(T)) = \sum_{j=1}^{k} c_j \alpha_{j+1}^{(r)}.
+\]
+Therefore a subspace $L \subseteq \Fq[T]_{<k}$ satisfies $L \subseteq \ker M(\mathbf{v}^{(1)}, \dots, \mathbf{v}^{(n)})$ if and only if each $\phi_{\mathbf{v}^{(r)}}$ lies in the annihilator $(L + TL)^\perp \subseteq (\Fq[T]_{\le k})^*$. Since $\dim (L + TL)^\perp = (k + 1) - \dim(L + TL)$ and the $n$ blocks are chosen independently, the number $g(L)$ of matrices $M$ with $L \subseteq \ker M$ equals $g(L) = q^{n(k + 1 - \dim(L + TL))}$.
+
+Let $f(K)$ count matrices $M$ with $\ker M = K$. Since $g(K) = \sum_{K \subseteq L \subseteq \Fq[T]_{<k}} f(L)$, M\"obius inversion on the subspace lattice $\mathcal{L}(\Fq[T]_{<k})$ gives
+\[
+f(K) = \sum_{K \subseteq L \subseteq \Fq[T]_{<k}} \mu(K, L)\, g(L),
+\]
+where $\mu(K, L) = (-1)^t q^{\binom{t}{2}}$ for $t = \dim L - \dim K$ (which satisfies the defining recurrence $\sum_{s=0}^{t} (-1)^s q^{\binom{s}{2}} \qbin{t}{s}{q} = \delta_{t,0}$ by~\eqref{eq:qbinom_thm} at $z = 1$). A matrix $M$ has rank $i$ if and only if $\dim \ker M = k - i$. Summing over all $(k - i)$-dimensional subspaces $K \subseteq \Fq[T]_{<k}$ and interchanging the sums gives
+\[
+\Gamma_i(n, k; q) = \sum_{d = k - i}^{k} (-1)^{d - k + i} q^{\binom{d - k + i}{2}} \qbin{d}{d - k + i}{q}
+\sum_{\substack{L \subseteq \Fq[T]_{<k} \\ \dim L = d}} q^{n(k + 1 - \dim(L + TL))}.
+\]
+The unique $0$-dimensional subspace $L = \{0\}$ occurs only when $i = k$ and contributes $q^{n(k+1)}$. Grouping nonzero subspaces $L$ by $s = \dim(L + TL) - d$ and applying Theorem~\ref{thm:shift} proves~\eqref{eq:gamma_exact}. (Equation~\eqref{eq:gamma_exact} also vanishes automatically when $2n < i$ since it counts actual $2n \times k$ matrices of rank $i$.)
+
+For (a), assume $k > i$. Then $\delta_{i, k} = 0$ and $\max(1, k - i) = k - i$. Substitute $r = k - d$, so $r$ runs from $0$ to $i$, $d - k + i = i - r$, and $\qbin{d}{d-k+i}{q} = \qbin{k-r}{i-r}{q} = \qbinq{q^k}{r}{i-r}$. In the inner sum, $c_q(k, k - r, s) = q^{s(s-1)} \qbin{r+1}{s}{q} \qbin{k-r-1}{s-1}{q}$ vanishes for $s > \min(k - r, r + 1)$. Since $k > i \ge r$, we have $k - r - 1 \ge 0$, so $\qbin{k-r-1}{s-1}{q} = \qbinq{q^k}{r+1}{s-1}$ vanishes automatically for $s > k - r$. Hence the upper limit can be replaced by $r + 1$, giving $P_i(q^n, q^k)$.
+
+For (b), let $k = i \ge 1$. Comparing~\eqref{eq:gamma_exact} with $P_i(q^n, q^i)$, all terms with $d \ge 1$ ($0 \le r \le i - 1$) match exactly as in (a), because $k - r - 1 \ge 0$. The sole difference is the $r = i$ ($d = 0$) term: in~\eqref{eq:gamma_exact} it equals $q^{n(i+1)}$, whereas in $P_i(q^n, q^i)$ it equals
+\[
+\sum_{s=1}^{i+1} q^{s(s-1)} \qbin{i+1}{s}{q} \qbin{-1}{s-1}{q} q^{n(i+1-s)}.
+\]
+By~\eqref{eq:upper_neg}, $\qbin{-1}{s-1}{q} = (-1)^{s-1} q^{-(s-1) - \binom{s-1}{2}} \qbin{s-1}{s-1}{q} = (-1)^{s-1} q^{-\binom{s}{2}}$, and $s(s-1) - \binom{s}{2} = \binom{s}{2}$. Applying Cauchy's $q$-binomial theorem~\eqref{eq:qbinom_thm} with $N = i + 1$ and $z = q^{-n}$ gives
+\begin{align*}
+\sum_{s=1}^{i+1} (-1)^{s-1} q^{\binom{s}{2}} \qbin{i+1}{s}{q} q^{n(i+1-s)}
+&= q^{n(i+1)} \left(1 - \sum_{s=0}^{i+1} (-1)^s q^{\binom{s}{2}} \qbin{i+1}{s}{q} q^{-ns}\right) \\
+&= q^{n(i+1)} - \prod_{j=0}^{i} (q^n - q^j).
+\end{align*}
+Subtracting from $q^{n(i+1)}$ yields~\eqref{eq:diag_boundary}.
+\end{proof}
+
+\section{Walk-Core Bounds and Asymptotic Leading Terms}
+
+We now pass to the dual representation of $M(\mathbf{v}^{(1)}, \dots, \mathbf{v}^{(n)})$. Set $V := \Fq^n$, and let $\mathbf{a}_j := (\alpha_j^{(1)}, \dots, \alpha_j^{(n)})^T \in V$ for $1 \le j \le k + 1$. Reordering the rows of $M$ (putting all first rows of blocks before all second rows) preserves rank and transforms $M$ into the $2 \times k$ block-Hankel matrix
+\[
+M' = \begin{pmatrix} \mathbf{a}_1 & \mathbf{a}_2 & \cdots & \mathbf{a}_k \\ \mathbf{a}_2 & \mathbf{a}_3 & \cdots & \mathbf{a}_{k+1} \end{pmatrix} \in \Fq^{2n \times k}.
+\]
+Thus $\operatorname{rank} M = \dim_{\Fq} U$, where $U := \operatorname{span}\{(\mathbf{a}_j, \mathbf{a}_{j+1}) : 1 \le j \le k\} \subseteq V \oplus V$. For any subspace $W \subseteq V \oplus V$, let $N_k(W)$ denote the number of sequences $(\mathbf{a}_1, \dots, \mathbf{a}_{k+1}) \in V^{k+1}$ such that $(\mathbf{a}_j, \mathbf{a}_{j+1}) \in W$ for all $1 \le j \le k$. Let $p_1, p_2 : V \oplus V \to V$ be the coordinate projections.
+
+\begin{lemma}[Walk-Core Bounds and Leading Coefficients]\label{lem:walk}
+Fix a finite field $\Fq$ and integers $n \ge 0$, $i \ge 0$.
+\begin{enumerate}
+\item[(a)] For every subspace $W \subseteq V \oplus V$ with $\dim W \le i$ and every $k \ge 2n$, there exists an integer $0 \le f(W) \le \lfloor i/2 \rfloor$ (the stabilized fiber dimension defined in the proof) such that
+\[
+N_k(W) \le q^{2n^2 + n} q^{(k - 2n) f(W)} \le q^{2n^2 + n} q^{\lfloor i/2 \rfloor k}.
+\]
+Consequently, $\deg_Y P_i(q^n, Y) \le \lfloor i/2 \rfloor$ for all $n \ge 0$, and hence $\deg_Y P_i(X, Y) \le \lfloor i/2 \rfloor$ in $\mathbb{Q}(q)[X, Y]$.
+\item[(b)] For every $n \ge 1$, the coefficient of $Y^n$ in $P_{2n}(q^n, Y)$ equals $q^n$.
+\item[(c)] For every $n \ge 1$, the coefficient of $Y^{n-1}$ in $P_{2n-1}(q^n, Y)$ equals $q^{n-1}(q^n - 1)\qint{n+1}{q}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Given $W \subseteq V \oplus V$, define decreasing chains of subspaces recursively by $V_0 = V$, $W_0 = W$, and for $t \ge 0$,
+\[
+V_{t+1} = p_1(W_t) \cap p_2(W_t), \qquad W_{t+1} = W_t \cap (V_{t+1} \times V_{t+1}).
+\]
+Since $\dim V = n$, there exists $t_0 \in \{0, \dots, n\}$ such that $V_{t_0 + 1} = V_{t_0}$ and hence $W_{t_0 + 1} = W_{t_0}$. Put $V_\infty = V_{t_0}$ and $W_\infty = W_{t_0}$. Because $p_1(W_\infty), p_2(W_\infty) \subseteq V_\infty$ and $p_1(W_\infty) \cap p_2(W_\infty) = V_\infty$, we have $p_1(W_\infty) = p_2(W_\infty) = V_\infty$. Let $F_\infty := \{\mathbf{y} \in V_\infty : (\mathbf{0}, \mathbf{y}) \in W_\infty\}$, so that $\ker(p_1|_{W_\infty}) = \{\mathbf{0}\} \times F_\infty$. By rank-nullity, $f(W) := \dim F_\infty = \dim W_\infty - \dim V_\infty$. Since $W_\infty \subseteq V_\infty \times V_\infty$, we have $\dim W_\infty \le 2\dim V_\infty$, so
+\begin{equation}\label{eq:fiber_bound}
+2f(W) = 2\dim W_\infty - 2\dim V_\infty \le \dim W_\infty \le \dim W \le i,
+\end{equation}
+and because $f(W)$ is an integer, $f(W) \le \lfloor i/2 \rfloor$.
+
+We claim by induction on $t \ge 0$ that every walk $(\mathbf{a}_1, \dots, \mathbf{a}_{k+1})$ in $W$ satisfies $\mathbf{a}_j \in V_t$ for all $t + 1 \le j \le k + 1 - t$ and $(\mathbf{a}_j, \mathbf{a}_{j+1}) \in W_t$ for all $t + 1 \le j \le k - t$. The base case $t = 0$ is immediate. Assuming the claim for $t$, any $j$ with $t + 2 \le j \le k - t$ satisfies $(\mathbf{a}_{j-1}, \mathbf{a}_j) \in W_t$ and $(\mathbf{a}_j, \mathbf{a}_{j+1}) \in W_t$, so $\mathbf{a}_j \in p_2(W_t) \cap p_1(W_t) = V_{t+1}$; consequently $(\mathbf{a}_j, \mathbf{a}_{j+1}) \in W_{t+1}$ for all $t + 2 \le j \le k - t - 1$.
+
+Now take $k \ge 2n$ and apply the claim at $t = n$ (where $V_n = V_\infty$, $W_n = W_\infty$). There are at most $q^{n^2}$ choices for $(\mathbf{a}_1, \dots, \mathbf{a}_n)$, at most $q^{\dim V_\infty} \le q^n$ choices for $\mathbf{a}_{n+1} \in V_\infty$, exactly $q^{f(W)}$ choices for each $\mathbf{a}_{j+1}$ ($n + 1 \le j \le k - n$) because $p_1|_{W_\infty}$ is surjective with kernel $\{\mathbf{0}\} \times F_\infty$, and at most $q^{n^2}$ choices for $(\mathbf{a}_{k-n+2}, \dots, \mathbf{a}_{k+1})$. Thus
+\[
+N_k(W) \le q^{2n^2 + n} q^{(k - 2n) f(W)} \le q^{2n^2 + n} q^{\lfloor i/2 \rfloor k}.
+\]
+Every matrix of rank $i$ is a walk in its $i$-dimensional image $W \subseteq V \oplus V$, so for all $k > \max(i, 2n)$,
+\[
+0 \le P_i(q^n, q^k) = \Gamma_i(n, k; q) \le \qbin{2n}{i}{q} q^{2n^2 + n} q^{\lfloor i/2 \rfloor k}.
+\]
+Since $P_i(q^n, Y) \in \mathbb{Q}[Y]$ is a polynomial in $Y$, this forces $\deg_Y P_i(q^n, Y) \le \lfloor i/2 \rfloor$ for every integer $n \ge 0$. Because $\{q^n : n \ge 0\}$ is infinite, every coefficient of $Y^j$ with $j > \lfloor i/2 \rfloor$ in $P_i(X, Y)$ vanishes identically in $X$ for every prime power $q$, and hence in $\mathbb{Q}(q)[X, Y]$.
+
+(b) Any matrix $M$ with $\operatorname{rank} M < 2n$ has image contained in some hyperplane $H \subsetneq V \oplus V$ ($\dim H = 2n - 1$). By part (a) with $i = 2n - 1$, $N_k(H) \le q^{2n^2 + n} q^{(n-1)k}$ for all $k \ge 2n$. Hence
+\[
+0 \le q^{n(k+1)} - P_{2n}(q^n, q^k) \le \qint{2n}{q} q^{2n^2 + n} q^{(n-1)k} \qquad (\forall k > 2n).
+\]
+Dividing by $q^{nk}$ and letting $k \to \infty$ gives $[Y^n] P_{2n}(q^n, Y) = q^n$.
+
+(c) Let $\mathcal{H}$ be the set of all $\qint{2n}{q}$ hyperplanes of $V \oplus V$, and for $H \in \mathcal{H}$ let $A_k(H)$ be the set of walks $(\mathbf{a}_1, \dots, \mathbf{a}_{k+1})$ with $\operatorname{span}\{(\mathbf{a}_j, \mathbf{a}_{j+1})\} = H$. Then $\Gamma_{2n-1}(n, k; q) = \sum_{H \in \mathcal{H}} |A_k(H)|$. First observe that a $(2n - 2)$-dimensional subspace $K \subseteq V \oplus V$ satisfies $f(K) \le n - 2$ unless $K = W \times W$ for an $(n - 1)$-dimensional subspace $W \subset V$: indeed, by~\eqref{eq:fiber_bound}, $f(K) \ge n - 1$ implies $n - 1 \le \dim K_\infty - \dim V_\infty \le \dim V_\infty$, forcing $\dim V_\infty = n - 1$ (since $\dim V_\infty = n$ would require $\dim K_\infty \ge 2n - 1 > \dim K$) and hence $\dim K_\infty = 2n - 2 = \dim K$, so $K = K_\infty = V_\infty \times V_\infty$.
+
+Write each $H \in \mathcal{H}$ as $H = \{(\mathbf{x}, \mathbf{y}) \in V \oplus V : \alpha(\mathbf{x}) + \beta(\mathbf{y}) = 0\}$ for a unique line $\langle (\alpha, \beta) \rangle \in \mathbb{P}(V^* \oplus V^*)$. A subspace $W \times W$ ($\dim W = n - 1$) lies in $H$ if and only if $W \subseteq \ker \alpha \cap \ker \beta$, which occurs precisely when $\alpha, \beta$ are linearly dependent, in which case $W = \ker \alpha \cap \ker \beta$ is unique. Any walk in $H$ whose consecutive pairs fail to span $H$ lies in some $(2n - 2)$-dimensional subspace $K \subset H$; every $K \neq W \times W$ contributes $O_{n,q}(q^{(n-2)k})$ by the intermediate $f(K)$-bound of part~(a), while $N_k(W \times W) = q^{(n-1)(k+1)} = q^{n-1} q^{(n-1)k}$. Hence
+\[
+|A_k(H)| = N_k(H) - \mathbf{1}_{\alpha, \beta \text{ dep.}} \cdot q^{n-1} q^{(n-1)k} + O_{n,q}\bigl(q^{(n-2)k}\bigr).
+\]
+We count $N_k(H)$ explicitly in four disjoint cases:
+\begin{enumerate}
+\item $\alpha = 0, \beta \neq 0$ ($\qint{n}{q}$ hyperplanes): $\beta(\mathbf{a}_2) = \cdots = \beta(\mathbf{a}_{k+1}) = 0$ with $\mathbf{a}_1 \in V$ free, so $N_k(H) = q^n q^{(n-1)k}$. Subtracting $q^{n-1} q^{(n-1)k}$ gives total $\qint{n}{q}(q - 1)q^{n-1} q^{(n-1)k}$.
+\item $\alpha \neq 0, \beta = 0$ ($\qint{n}{q}$ hyperplanes): symmetric, total $\qint{n}{q}(q - 1)q^{n-1} q^{(n-1)k}$.
+\item $\alpha \neq 0, \beta = -c\alpha$ with $c \in \Fq^*$ ($\qint{n}{q}(q - 1)$ hyperplanes): $\alpha(\mathbf{a}_{j+1}) = c^{-1}\alpha(\mathbf{a}_j)$ for $1 \le j \le k$. Choosing $\alpha(\mathbf{a}_1) \in \Fq$ ($q$ ways) fixes all $\alpha(\mathbf{a}_j)$, and the remaining $n - 1$ coordinates are free ($q^{(n-1)(k+1)}$ ways), so $N_k(H) = q^n q^{(n-1)k}$. Subtracting $q^{n-1} q^{(n-1)k}$ gives total $\qint{n}{q}(q - 1)^2 q^{n-1} q^{(n-1)k}$.
+\item $\alpha, \beta$ linearly independent ($q(q - 1)\qint{n}{q}\qint{n-1}{q}$ hyperplanes; empty for $n = 1$): completing $\alpha, \beta$ to a basis of $V^*$ writes $\mathbf{a}_j = (x_j, y_j, \mathbf{z}_j) \in \Fq \times \Fq \times \Fq^{n-2}$ with condition $x_j + y_{j+1} = 0$ ($1 \le j \le k$). Thus $y_1, x_1, \dots, x_k, x_{k+1} \in \Fq$ and $\mathbf{z}_1, \dots, \mathbf{z}_{k+1} \in \Fq^{n-2}$ are free, so $N_k(H) = q^{k+2} q^{(n-2)(k+1)} = q^n q^{(n-1)k}$. Total: $q^{n+1}(q - 1)\qint{n}{q}\qint{n-1}{q} q^{(n-1)k}$.
+\end{enumerate}
+Summing all four contributions and dividing by $q^{(n-1)k}$ as $k \to \infty$ gives
+\begin{align*}
+[Y^{n-1}] P_{2n-1}(q^n, Y)
+&= q^{n-1}\qint{n}{q}(q - 1)\bigl(1 + 1 + (q - 1) + q^2 \qint{n-1}{q}\bigr) \\
+&= q^{n-1}\qint{n}{q}(q - 1)\qint{n+1}{q}
+= q^{n-1}(q^n - 1)\qint{n+1}{q}. \qedhere
+\end{align*}
+\end{proof}
+
+\section{Exact Vanishing, Full-Rank Product, and Corank-\texorpdfstring{$1$}{1} Formula}
+
+\begin{theorem}[Exact Vanishing, Cherly Eq.~(1.4), and Corank-$1$ Formula]\label{thm:fullrank}
+For every finite field $\Fq$:
+\begin{enumerate}
+\item[(a)] \emph{Exact vanishing:} For all integers $i \ge 1$ and $0 \le n \le k \le i - 1$, $P_i(q^n, q^k) = 0$.
+\item[(b)] \emph{Full-rank formula (Cherly Eq.~(1.4) for all $q$):} For all $n \ge 1$ and $k \ge 2n$,
+\begin{equation}\label{eq:fullrank}
+\Gamma_{2n}(n, k; q) = q^n \prod_{j=1}^{n} (q^k - q^{2n - j})
+= |\GL_n(\Fq)|\, q^{n(n+1)} \qbin{k - n}{n}{q}.
+\end{equation}
+\item[(c)] \emph{Corank-$1$ formula:} For all $n \ge 1$ and $k \ge 2n - 1$,
+\begin{equation}\label{eq:corank1}
+\Gamma_{2n-1}(n, k; q) = q^{n-1}(q^n - 1)\qint{n+1}{q} \prod_{j=1}^{n-1} (q^k - q^{2n - 1 - j}).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Evaluate~\eqref{eq:Pi_def} at $Y = q^k$ with $0 \le k \le i - 1$. For every $0 \le r \le k$, the factor $\qbinq{q^k}{r}{i-r} = \qbin{k-r}{i-r}{q}$ vanishes because $0 \le k - r < i - r$. For $k + 1 \le r \le i$, put $u := r - k \in \{1, \dots, i - k\}$. By the upper-negation identity~\eqref{eq:upper_neg},
+\[
+(-1)^{i-r} q^{\binom{i-r}{2}} \qbin{-u}{i-r}{q} = q^{-(i-r)u} \qbin{i - k - 1}{i - r}{q},
+\]
+and for each $1 \le s \le r + 1 = k + u + 1$,
+\begin{align*}
+q^{s(s-1)} \qbin{-(u+1)}{s-1}{q}
+&= (-1)^{s-1} q^{s(s-1) - (s-1)(u+1) - \binom{s-1}{2}} \qbin{u + s - 1}{s - 1}{q} \\
+&= (-1)^{s-1} q^{\binom{s}{2} - su + u} \qbin{u + s - 1}{u}{q}.
+\end{align*}
+Note that $\qbin{u + s - 1}{u}{q} = \prod_{a=0}^{u-1} \frac{q^{s+a} - 1}{q^{a+1} - 1}$ vanishes at $s = 0$ (from the $a = 0$ factor $q^0 - 1 = 0$) and expands as a polynomial in $q^s$ of degree $u$, say $\qbin{u + s - 1}{u}{q} = \sum_{m=0}^{u} c_{u,m}(q)\, q^{ms}$ with $c_{u,m}(q) \in \mathbb{Q}(q)$. Setting $X = q^n$ and extending the sum down to $s = 0$ (adding zero), the inner $s$-sum for each fixed $u$ equals
+\begin{align*}
+&-q^{n(k+u+1) + u} \sum_{m=0}^{u} c_{u,m}(q)
+\sum_{s=0}^{k+u+1} (-1)^s q^{\binom{s}{2}} \qbin{k+u+1}{s}{q} \bigl(q^{m - u - n}\bigr)^s \\
+&\quad = -q^{n(k+u+1) + u} \sum_{m=0}^{u} c_{u,m}(q)
+\prod_{j=0}^{k+u} \bigl(1 - q^{j + m - u - n}\bigr),
+\end{align*}
+where we applied Cauchy's $q$-binomial theorem~\eqref{eq:qbinom_thm} with $N = k + u + 1$ and $z = q^{m - u - n}$. Since $0 \le n \le k$ and $0 \le m \le u$, the index $j^* := n + u - m$ satisfies $0 \le j^* \le k + u$, so the $j = j^*$ factor in the product equals $1 - q^0 = 0$. Every individual $u$-summand therefore vanishes, proving $P_i(q^n, q^k) = 0$.
+
+(b) By Lemma~\ref{lem:walk}(a) and (b), $P_{2n}(q^n, Y) \in \mathbb{Q}[Y]$ has degree $n$ and leading coefficient $q^n$. By part~(a) with $i = 2n$, it vanishes at the $n$ distinct points $Y = q^n, q^{n+1}, \dots, q^{2n-1}$. Therefore $P_{2n}(q^n, Y) = q^n \prod_{j=1}^{n} (Y - q^{2n-j})$. By Theorem~\ref{thm:mobius}(a), this equals $\Gamma_{2n}(n, k; q)$ for all $k > 2n$; at $k = 2n$, Theorem~\ref{thm:mobius}(b) gives the same value because the correction $\prod_{j=0}^{2n}(q^n - q^j)$ contains the $j = n$ factor $0$. Factoring $q^{2n-j}$ from each term yields the $\GL_n(\Fq)$ form:
+\begin{align*}
+q^n \prod_{j=1}^{n}(q^k - q^{2n-j})
+&= q^{n + 2n^2 - n(n+1)/2} \prod_{j=1}^{n}(q^{k-2n+j} - 1) \\
+&= \left(q^{\binom{n}{2}}(q - 1)^n \qint{n}{q}!\right) q^{n(n+1)} \qbin{k-n}{n}{q}
+= |\GL_n(\Fq)|\, q^{n(n+1)} \qbin{k-n}{n}{q}.
+\end{align*}
+
+(c) By Lemma~\ref{lem:walk}(a) and (c), $P_{2n-1}(q^n, Y) \in \mathbb{Q}[Y]$ has degree $n - 1$ and leading coefficient $q^{n-1}(q^n - 1)\qint{n+1}{q}$. By part~(a) with $i = 2n - 1$, it vanishes at the $n - 1$ distinct points $Y = q^n, q^{n+1}, \dots, q^{2n-2}$. Hence $P_{2n-1}(q^n, Y) = q^{n-1}(q^n - 1)\qint{n+1}{q} \prod_{j=1}^{n-1}(Y - q^{2n-1-j})$. By Theorem~\ref{thm:mobius}(a), this equals $\Gamma_{2n-1}(n, k; q)$ for all $k > 2n - 1$; at $k = 2n - 1$, the correction $\prod_{j=0}^{2n-1}(q^n - q^j)$ vanishes since $0 \le n \le 2n - 1$.
+\end{proof}
+
+\section{Resolution of All Remaining Conjectures in Cherly (arXiv:1209.6006)}
+
+\begin{theorem}[Complete Resolution of Cherly Eqs.~(1.2), (1.3), (1.5), (1.6), Lemma~6.1, and Lemma~7.2]\label{thm:cherly}
+For every finite field $\Fq$ and every integer $i \ge 1$:
+\begin{enumerate}
+\item[(a)] \emph{Degree and leading term in $X$ (Eq.~(1.2), first line):} $\deg_X P_i(X, Y) = i$, and $[X^i] P_i(X, Y) = \qint{i+1}{q}$, independent of $Y$ and $n$. At $q = 2$, this equals $2^{i+1} - 1$.
+\item[(b)] \emph{Factorization in $X$ (Eq.~(1.2), second line):} $\prod_{m=0}^{\lfloor (i-1)/2 \rfloor} (X - q^m)$ divides $P_i(X, Y)$ in $\mathbb{Q}(q)[X, Y]$. Thus for all $k > i$ and all $n \ge 0$ (in particular all $i < \min(2n, k)$), $\Gamma_i(n, k; q)$ admits the exact factorization conjectured in Cherly's Eq.~(1.2).
+\item[(c)] \emph{Exact degree in $Y$ (corrected Eq.~(1.3)):} $\deg_Y P_i(X, Y) = \lfloor i/2 \rfloor$. Writing $P_i(X, Y) = \sum_{j=0}^{\lfloor i/2 \rfloor} B_j^{(i)}(X) Y^j$, we have $\Gamma_i(n, k; q) = \sum_{j=0}^{\lfloor i/2 \rfloor} B_j^{(i)}(q^n) q^{jk}$ for all $k > i$ and also for $k = i$ whenever $n \le i \le 2n$.
+\item[(d)] \emph{Sharp boundary exception to Eq.~(1.3) at $k = i < n$:} For every $n \ge 2$ and $1 \le i = k < n$,
+\[
+\Gamma_k(n, k; q) - P_k(q^n, q^k) = \prod_{j=0}^{k} (q^n - q^j) > 0.
+\]
+\item[(e)] \emph{Complement identity (Eq.~(1.5)):} For all $k \le 2n$, $\Gamma_k(n, k; q) = q^{n(k+1)} - \sum_{i=0}^{k-1} \Gamma_i(n, k; q)$.
+\item[(f)] \emph{Subleading coefficient (Eq.~(1.6) and Lemma~6.1, Eq.~(6.2)):} For all $i \ge 2$,
+\begin{equation}\label{eq:subleading_q}
+a_{i-1}^{(i)}(Y; q) := [X^{i-1}] P_i(X, Y)
+= \frac{q^{3-i} \qbin{i}{2}{q}}{q - 1}\, Y + \frac{\qint{i}{q} - q^2 \qbin{i+1}{2}{q}}{q - 1}.
+\end{equation}
+At $q = 2$ and $Y = 2^k$ ($k > i$), this reduces identically to Cherly's Eq.~(6.2):
+\begin{equation}\label{eq:cherly_62}
+a_{i-1}^{(i)}(2^k; 2)
+= \frac{2^{2i-1} - 3 \cdot 2^{i-1} + 1}{3 \cdot 2^{i-3}}\, 2^k - \frac{2^{2i+3} - 15 \cdot 2^i + 7}{3}.
+\end{equation}
+\item[(g)] \emph{Exact rank-$8$ polynomial at $q = 2$ (Cherly Lemma~7.2):} Put $F_t(X) := \prod_{\ell=0}^{t-1}(X - 2^\ell)$ and $G_j(Y) := \prod_{\ell=8-j}^{7}(Y - 2^\ell)$ (empty products equal $1$). At $q = 2$,
+\begin{multline}\label{eq:P8_FG}
+P_8(X, Y) = 511 F_8(X) + \frac{10795}{32} F_7(X) G_1(Y) + \frac{3937}{128} F_6(X) G_2(Y) \\
++ \frac{31}{64} F_5(X) G_3(Y) + \frac{1}{1260} F_4(X) G_4(Y).
+\end{multline}
+Expanding $P_8(X, Y) / F_4(X)$ in powers of $Y$ yields
+\begin{align*}
+[Y^4] &= \frac{1}{1260}, &
+[Y^3] &= \frac{31}{64} X - \frac{667}{84}, \\
+[Y^2] &= \frac{3937}{128} X^2 - \frac{12679}{8} X + \frac{157484}{9}, &
+[Y^1] &= \frac{10795}{32} X^3 - 43688 X^2 + 1499448 X - \frac{297972992}{21},
+\end{align*}
+and $[Y^0] = 511 X^4 - 165820 X^3 + 14245248 X^2 - 418145280 X + 1162115055616/315$, which coincides identically in $\mathbb{Q}[X, Y]$ with Cherly's Lemma~7.2~\cite{Cherly12} (and hence yields Eqs.~(7.1) and~(7.2) for all $n \ge 0$ and all $k \ge 9$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) In~\eqref{eq:Pi_def}, the exponent of $X$ is $r + 1 - s \le r \le i$ (since $s \ge 1$). Equality $r + 1 - s = i$ occurs uniquely at $(r, s) = (i, 1)$, giving coefficient $(-1)^0 q^0 \cdot 1 \cdot q^0 \qbin{i+1}{1}{q} \cdot 1 = \qint{i+1}{q}$.
+
+(b) For every integer $m \in \{0, \dots, \lfloor (i - 1)/2 \rfloor\}$, we have $2m < i$. Thus for every integer $k > i$, Theorem~\ref{thm:mobius}(a) yields $P_i(q^m, q^k) = \Gamma_i(m, k; q) = 0$ because a $2m \times k$ matrix has rank at most $2m < i$. Since $P_i(q^m, Y) \in \mathbb{Q}(q)[Y]$ vanishes at infinitely many points $Y = q^k$, it is identically zero. Because $1, q, \dots, q^{\lfloor (i-1)/2 \rfloor}$ are distinct, the Factor Theorem in $(\mathbb{Q}(q)[Y])[X]$ shows that $\prod_{m=0}^{\lfloor (i-1)/2 \rfloor} (X - q^m)$ divides $P_i(X, Y)$. (Moreover, for each fixed $k > i$, since the divisor is monic in $\mathbb{Z}[X]$ and $P_i(X, q^k) \in \mathbb{Z}[X]$ by~\eqref{eq:gamma_exact}, the quotient also lies in $\mathbb{Z}[X]$.)
+
+(c) The upper bound $\deg_Y P_i(X, Y) \le \lfloor i/2 \rfloor$ is Lemma~\ref{lem:walk}(a). The matching lower bound follows from Theorem~\ref{thm:fullrank}(b) (at $i = 2m$, $\deg_Y P_{2m}(q^m, Y) = m$) and Theorem~\ref{thm:fullrank}(c) (at $i = 2m - 1$, $\deg_Y P_{2m-1}(q^m, Y) = m - 1$). The equality at $k > i$ and at $k = i \ge n$ follows directly from Theorem~\ref{thm:mobius}(a) and~(b).
+
+(d) Immediate from~\eqref{eq:diag_boundary}: when $k < n$, every factor $q^n - q^j$ ($0 \le j \le k$) is strictly positive. Moreover, for fixed $n$ and $i$, any polynomial $\sum_{j=0}^{\lfloor i/2 \rfloor} b_j^{(i)}(n) q^{jk}$ matching $\Gamma_i(n, k; q)$ for all $k > i$ must equal $P_i(q^n, q^k)$ identically (since two polynomials in $q^k$ agreeing at infinitely many points are equal), so it cannot agree with $\Gamma_k(n, k; q)$ at the exceptional diagonal point $k = i < n$.
+
+(e) For $k \le 2n$, $\min(2n, k) = k$, so $\sum_{i=0}^{k} \Gamma_i(n, k; q) = q^{n(k+1)}$.
+
+(f) In~\eqref{eq:Pi_def}, the exponent $r + 1 - s$ equals $i - 1$ with $0 \le r \le i$ and $1 \le s \le r + 1$ only for $(r, s) = (i - 1, 1)$ and $(r, s) = (i, 2)$. Their contributions are
+\[
+-\qint{i}{q} \frac{Y q^{1-i} - 1}{q - 1} + q^2 \qbin{i+1}{2}{q} \frac{Y q^{-i-1} - 1}{q - 1}
+= \frac{q^{1-i}\left(\qbin{i+1}{2}{q} - \qint{i}{q}\right)}{q - 1}\, Y + \frac{\qint{i}{q} - q^2 \qbin{i+1}{2}{q}}{q - 1}.
+\]
+By~\eqref{eq:qpascalR} with $(m, r) = (i, 1)$, $\qbin{i+1}{2}{q} - \qint{i}{q} = q^2 \qbin{i}{2}{q}$, establishing~\eqref{eq:subleading_q}. At $q = 2$, we have $\qint{i}{2} = 2^i - 1$, $3\qbin{i}{2}{2} = (2^i - 1)(2^{i-1} - 1) = 2^{2i-1} - 3 \cdot 2^{i-1} + 1$, and $3\qbin{i+1}{2}{2} = (2^{i+1} - 1)(2^i - 1) = 2^{2i+1} - 3 \cdot 2^i + 1$, so
+\[
+3\bigl(\qint{i}{2} - 4\qbin{i+1}{2}{2}\bigr) = 3(2^i - 1) - 4(2^{2i+1} - 3 \cdot 2^i + 1) = -(2^{2i+3} - 15 \cdot 2^i + 7),
+\]
+giving~\eqref{eq:cherly_62}.
+
+(g) Let $R_8(X, Y)$ denote the right-hand side of~\eqref{eq:P8_FG}. Put $D_j := \prod_{\ell=1}^{j} (2^\ell - 1)$ (with $D_0 = 1$). Extracting the degree-$8$ homogeneous terms of~\eqref{eq:Pi_def} at $q = 2, i = 8$ by substituting $h = 8 - r$ and $j = h + s - 1$ (so $0 \le h \le j$) yields
+\[
+[X^{8-j} Y^j] P_8 = \frac{2^{\binom{j+1}{2} - 8j}}{D_j} \sum_{h=0}^{j} (-1)^h 2^{\binom{h}{2}} \qbin{j}{h}{2} \qbin{9 - h}{8 - j}{2}.
+\]
+For $j = 0, 1, 2, 3, 4$, direct evaluation gives $511$, $10795/32$, $3937/128$, $31/64$, and $1/1260$, matching the five leading coefficients $[X^{8-j} Y^j] R_8$; by Lemma~\ref{lem:walk}(a), $[X^{8-j} Y^j] P_8 = 0 = [X^{8-j} Y^j] R_8$ for all $5 \le j \le 8$. Hence $\Delta(X, Y) := P_8(X, Y) - R_8(X, Y)$ has total degree at most $7$. Every basis product $F_{8-j}(X) G_j(Y)$ vanishes on the triangular grid $(X, Y) = (2^n, 2^k)$ with $0 \le n \le k \le 7$, and so does $P_8$ by Theorem~\ref{thm:fullrank}(a). Thus $\Delta(2^n, 2^k) = 0$ for all $0 \le n \le k \le 7$. At $Y = 2^7$, $\Delta(X, 2^7)$ has degree at most $7$ and $8$ distinct roots $X = 2^0, \dots, 2^7$, so $\Delta(X, 2^7) \equiv 0$ and $(Y - 2^7) \mid \Delta(X, Y)$. Repeating inductively for $Y = 2^6, 2^5, \dots, 2^0$ (at step $k$, the quotient has total degree at most $k$ and vanishes at the $k + 1$ distinct points $X = 2^0, \dots, 2^k$) yields $\Delta(X, Y) \equiv 0$, proving~\eqref{eq:P8_FG}. Dividing~\eqref{eq:P8_FG} by $F_4(X) = X^4 - 15 X^3 + 70 X^2 - 120 X + 64$ and expanding in $Y$ yields the five displayed coefficients of $P_8 / F_4$, which match Cherly's Lemma~7.2 coefficient by coefficient (also cross-checked symbolically in \texttt{verify\_zero\_float.py}, together with the specialized Eq.~(7.2) checks at $k = 9, 10$).
+\end{proof}
+
+\section{Exact Tables and Sharp Boundary Examples}
+
+Table~\ref{tab:headlines} records exact headline values computed from Theorems~\ref{thm:shift} through~\ref{thm:cherly}; the rightmost column indicates which verification layers check each entry (all $15$ are verified by exact arithmetic in \texttt{verify\_zero\_float.py}; entries marked \texttt{L} have dedicated finite Lean~4.36.0 certificates in Appendix~A.2, and entries marked \texttt{M} are additionally cross-checked at $60$-digit precision in \texttt{hp\_check.py}). Table~\ref{tab:boundary} illustrates the sharp boundary exception of Theorem~\ref{thm:cherly}(d) at $q = 2$ for $1 \le i = k < n$. Table~\ref{tab:subleading} lists exact values of Cherly's Eq.~(6.2) for $2 \le i \le 8$.
+
+\begin{table}[ht]
+\centering
+\caption{Selected exact counts over $\Ftwo$, $\mathbb{F}_3$, and $\mathbb{F}_4$. Layers: \texttt{P} = exact Python (\texttt{verify\_zero\_float.py}), \texttt{M} = $60$-dps \texttt{mpmath} cross-check (\texttt{hp\_check.py}), \texttt{L} = dedicated Lean~4.36.0 certificate.}
+\label{tab:headlines}
+\begin{tabular}{@{}llrc@{}}
+\toprule
+Quantity & Parameters & Exact Value & Layers \\
+\midrule
+$\Gamma_8(4, 8; 2)$ & $q=2, n=4, k=8, i=8$ & $21139292160$ & P, M, L \\
+$\Gamma_7(4, 8; 2)$ & $q=2, n=4, k=8, i=7$ & $38397542400$ & P, M \\
+$\Gamma_6(3, 6; 2)$ & $q=2, n=3, k=6, i=6$ & $688128$ & P, M \\
+$\Gamma_5(3, 6; 2)$ & $q=2, n=3, k=6, i=5$ & $1128960$ & P, M \\
+$\Gamma_4(2, 4; 3)$ & $q=3, n=2, k=4, i=4$ & $34992$ & P, M \\
+$\Gamma_3(2, 4; 3)$ & $q=3, n=2, k=4, i=3$ & $22464$ & P, M \\
+$\Gamma_4(2, 4; 4)$ & $q=4, n=2, k=4, i=4$ & $737280$ & P, M \\
+$\Gamma_3(2, 4; 4)$ & $q=4, n=2, k=4, i=3$ & $302400$ & P, M \\
+$\Gamma_8(4, 9; 2)$ & $q=2, n=4, k=9, i=8$ & $655318056960$ & P, M, L \\
+$c_2(7, 4, 3)$ & $q=2, k=7, d=4, s=3$ & $6720$ & P, L \\
+$c_2(8, 5, 4)$ & $q=2, k=8, d=5, s=4$ & $61440$ & P, L \\
+$c_3(5, 3, 2)$ & $q=3, k=5, d=3, s=2$ & $468$ & P, L \\
+$c_4(4, 2, 2)$ & $q=4, k=4, d=2, s=2$ & $336$ & P, L \\
+$a_7^{(8)}(2^9; 2)$ & $q=2, i=8, k=9$ & $-765$ & P, L \\
+$a_7^{(8)}(2^{10}; 2)$ & $q=2, i=8, k=10$ & $171955$ & P \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Exact boundary exceptions to the literal wording of Cherly Eq.~(1.3) at $k = i < n$ ($q = 2$).}
+\label{tab:boundary}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$n$ & $i$ & $k$ & True $\Gamma_k(n, k; 2)$ & $P_k(2^n, 2^k)$ & $\prod_{j=0}^{k}(2^n - 2^j)$ \\
+\midrule
+$2$ & $1$ & $1$ & $15$ & $9$ & $6$ \\
+$3$ & $1$ & $1$ & $63$ & $21$ & $42$ \\
+$3$ & $2$ & $2$ & $490$ & $322$ & $168$ \\
+$4$ & $2$ & $2$ & $4050$ & $1530$ & $2520$ \\
+$4$ & $3$ & $3$ & $63840$ & $43680$ & $20160$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Exact coefficients $a_{i-1}^{(i)}(2^k; 2) = a(i) 2^k + b(i)$ matching Cherly Eqs.~(6.1) and~(6.2).}
+\label{tab:subleading}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+$i$ & $a(i)$ & $b(i)$ \\
+\midrule
+$2$ & $2$ & $-25$ \\
+$3$ & $7$ & $-133$ \\
+$4$ & $35/2$ & $-605$ \\
+$5$ & $155/4$ & $-2573$ \\
+$6$ & $651/8$ & $-10605$ \\
+$7$ & $2667/16$ & $-43053$ \\
+$8$ & $10795/32$ & $-173485$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\appendix
+\sloppy
+
+\section{Computational Verification and Lean 4.36.0 Formalization Scope}
+
+We separate strictly what is proved analytically, what is verified finitely in software, and what is kernel-checked in Lean~4.36.0. The companion MIT-licensed repository is archived at \url{https://github.com/lluiseriksson/cherly-persymmetric-rank-enumeration}.
+
+\subsection{Exact Integer/Rational Scripts and Numerical Cross-Check}
+
+\begin{itemize}
+\item \texttt{verify\_zero\_float.py} (AST static audit $(0, 0, 0)$ denoting $0$ float/complex literals, $0$ \texttt{float}/\texttt{complex} calls, and $0$ direct imports of \texttt{numpy}/\allowbreak\texttt{scipy}/\allowbreak\texttt{math}/\allowbreak\texttt{mpmath}; note that \texttt{sympy} depends on \texttt{mpmath} internally, while the exact code paths use only Python \texttt{int}, \texttt{Fraction}, and rational \texttt{sympy} arithmetic):
+  \begin{itemize}
+  \item Exhaustive subspace enumeration verifying Theorem~\ref{thm:shift} across $41$ triples $(q, k, d)$: $q = 2$ with $1 \le k \le 6$ ($21$ triples), $q = 3$ with $1 \le k \le 4$ ($10$ triples), and the non-prime field $q = 4$ with $1 \le k \le 4$ ($10$ triples, including $(4, 4, 2)$ with $\qbin{4}{2}{4} = 357$ subspaces).
+  \item Symbolic verification of the recurrences~\eqref{eq:rec_s1} and~\eqref{eq:rec_gen} in $\mathbb{Q}(q)$ across $62$ triples $(k, d, s)$ with $2 \le d \le k \le 8$ and $1 \le s \le \min(d, k - d + 1)$: specifically, $7$ boundary triples with $d = k, s = 1$, $21$ triples with $2 \le d < k \le 8, s = 1$, and $34$ triples with $2 \le d < k \le 8, s \ge 2$ ($7 + 21 + 34 = 62$).
+  \item Exact block-DP matrix rank enumeration verifying Theorem~\ref{thm:mobius} across $39$ distinct triples $(q, n, k)$: $(q=2, n \in \{0,1,2,3\}, 1 \le k \le 5)$, $(3, 0, 1 \le k \le 3)$, $(3, 1, 1 \le k \le 4)$, $(3, 2, 1 \le k \le 4)$, $(4, 0, 1 \le k \le 2)$, $(4, 1, 1 \le k \le 3)$, and $(4, 2, 1 \le k \le 3)$.
+  \item Exact polynomial agreement and diagonal boundary checks ($540 = 4 \cdot 7 \cdot 5 \cdot 3 + 4 \cdot 6 \cdot 5$ evaluations) across $q \in \{2, 3, 4, 5\}$, $0 \le i \le 6$, $0 \le n \le 4$, and $k \in \{i+1, i+2, i+3\}$ (plus $k = i$ for $i \ge 1$).
+  \item Full-rank Eq.~\eqref{eq:fullrank} ($60 = 5 \cdot 4 \cdot 3$ checks, $q \in \{2, 3, 4, 5, 7\}$, $1 \le n \le 4$, $k \in \{2n, 2n+1, 2n+2\}$) and corank-$1$ Eq.~\eqref{eq:corank1} ($60 = 5 \cdot 4 \cdot 3$ checks, $k \in \{2n-1, 2n, 2n+1\}$).
+  \item Exact vanishing ($252 = 3 \sum_{i=1}^{7} \binom{i+1}{2}$ checks) across $q \in \{2, 3, 5\}$, $1 \le i \le 7$, $0 \le n \le k \le i - 1$.
+  \item Subleading Eqs.~\eqref{eq:subleading_q} and~\eqref{eq:cherly_62} ($32 = 4 \cdot 8$ checks) across $q \in \{2, 3, 4, 5\}$ and $2 \le i \le 9$.
+  \item Exact symbolic equality in $\mathbb{Q}[X, Y]$ with Cherly Eqs.~(2.2), (2.3), (2.6), Lemma~7.2 (and Eq.~\eqref{eq:P8_FG}), and the specialized Eq.~(7.2) checks at $k = 9, 10$.
+  \end{itemize}
+\item \texttt{hp\_check.py} ($60$-digit \texttt{mpmath}, $80$ evaluations, maximum scaled absolute-relative error $|{\rm lhs} - {\rm rhs}|/\allowbreak\max(1, |{\rm rhs}|) < 10^{-47}$): an independent numerical cross-check only. It does \emph{not} prove exactness.
+\item \texttt{tests/test\_cherly.py} ($9$ adversarial \texttt{pytest -W error} tests): edge cases $n = 0$ and $i = 0$, total sum partitions, large-$n$ Eq.~\eqref{eq:fullrank} and Eq.~\eqref{eq:corank1}, boundary exception formulas, individual $u$-summand vanishing, $\mathbb{F}_4$ brute-force matrix counts, AST zero-float enforcement, and summary JSON consistency.
+\item \texttt{check\_tex\_parity.py}: parses Table~\ref{tab:headlines}, Table~\ref{tab:boundary}, and Table~\ref{tab:subleading} numeric cells in \texttt{paper/main.tex} and checks (i) exact equality against \texttt{verify\_summary.json}, and (ii) inventory presence in \texttt{paper/main.tex} of all $31$ audited declaration names from \texttt{lean/AuditAxioms.lean} (of which $9$ are finite numerical certificates corresponding to the $7$ \texttt{L}-marked rows of Table~\ref{tab:headlines} and the two rows of Table~\ref{tab:boundary} with $(n,i,k)=(2,1,1)$ and $(3,2,2)$).
+\end{itemize}
+
+\subsection{Pure-\texttt{Init} Lean 4.36.0 Formalization}
+
+The file \texttt{lean/CherlyPersymmetric.lean} is written in Pure-\texttt{Init} Lean~4.36.0 (no Mathlib, no \texttt{sorry}, no \texttt{axiom}, no \texttt{unsafe}, no \texttt{native\_decide}) with \texttt{-DwarningAsError=true} enabled. It is audited by \texttt{lean/AuditAxioms.lean} and re-checked by \texttt{lake env leanchecker --fresh CherlyPersymmetric}. Every audited theorem depends only on a subset of the standard Lean axioms $\mathrm{propext}$ and $\mathrm{Quot.sound}$ (with no \texttt{Classical.choice}).
+
+Lean~4.36.0 formalizes the core universal $q$-binomial and algebraic identities (over all $q, n, k, d, s, i \in \mathbb{N}$ and $z \in \mathbb{Z}$) together with $9$ finite certificates; it does not formalize finite-field subspace geometry or M\"obius inversion on $\mathcal{L}(\Fq[T]_{<k})$, which are proved analytically in Sections~3 to~6. The $31$ audited declarations are:
+\begin{quote}\raggedright\small\ttfamily
+qint\_succ\_left, qint\_add, qint\_mul\_sub\_one, qbin\_zero\_of\_lt, qbin\_self, qbin\_one, qbin\_pascal\_left, qbin\_pascal\_right, qbin\_absorption, qbin\_factorial\_mul, cFormula\_d1, cFormula\_s1\_recurrence, cFormula\_four\_term\_recurrence, qbin\_theorem, vanishing\_product\_zero, glOrder\_cast\_eq, glOrderInt\_eq\_qfact, cherly\_eq14\_gl\_identity, cherly\_corank1\_lead\_identity, cherly\_subleading\_all\_q\_num, cherly\_subleading\_q2\_a, cherly\_subleading\_q2\_b, cert\_gamma\_8\_n4\_k8\_q2, cert\_gamma\_8\_n4\_k9\_q2, cert\_c\_q2\_k7\_d4\_s3, cert\_c\_q2\_k8\_d5\_s4, cert\_c\_q3\_k5\_d3\_s2, cert\_c\_q4\_k4\_d2\_s2, cert\_boundary\_corr\_n2\_i1\_q2, cert\_boundary\_corr\_n3\_i2\_q2, cert\_subleading\_q2\_i8\_k9.
+\end{quote}
+
+\begin{thebibliography}{9}
+
+\bibitem{Cherly12}
+J.~Cherly,
+\emph{On a conjecture concerning enumeration of $2n \times k$ $n$-times persymmetric matrices over $\Ftwo$ by rank},
+arXiv:1209.6006 (2012).
+
+\bibitem{Daykin60}
+D.~E.~Daykin,
+\emph{Distribution of bordered persymmetric matrices in a finite field},
+J.~Reine Angew.\ Math.\ \textbf{203} (1960), 47-54.
+
+\end{thebibliography}
+
+\end{document}

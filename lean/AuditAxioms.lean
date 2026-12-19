@@ -1,0 +1,33 @@
+import CherlyPersymmetric
+
+#print axioms CherlyPersymmetric.qint_succ_left
+#print axioms CherlyPersymmetric.qint_add
+#print axioms CherlyPersymmetric.qint_mul_sub_one
+#print axioms CherlyPersymmetric.qbin_zero_of_lt
+#print axioms CherlyPersymmetric.qbin_self
+#print axioms CherlyPersymmetric.qbin_one
+#print axioms CherlyPersymmetric.qbin_pascal_left
+#print axioms CherlyPersymmetric.qbin_pascal_right
+#print axioms CherlyPersymmetric.qbin_absorption
+#print axioms CherlyPersymmetric.qbin_factorial_mul
+#print axioms CherlyPersymmetric.cFormula_d1
+#print axioms CherlyPersymmetric.cFormula_s1_recurrence
+#print axioms CherlyPersymmetric.cFormula_four_term_recurrence
+#print axioms CherlyPersymmetric.qbin_theorem
+#print axioms CherlyPersymmetric.vanishing_product_zero
+#print axioms CherlyPersymmetric.glOrder_cast_eq
+#print axioms CherlyPersymmetric.glOrderInt_eq_qfact
+#print axioms CherlyPersymmetric.cherly_eq14_gl_identity
+#print axioms CherlyPersymmetric.cherly_corank1_lead_identity
+#print axioms CherlyPersymmetric.cherly_subleading_all_q_num
+#print axioms CherlyPersymmetric.cherly_subleading_q2_a
+#print axioms CherlyPersymmetric.cherly_subleading_q2_b
+#print axioms CherlyPersymmetric.cert_gamma_8_n4_k8_q2
+#print axioms CherlyPersymmetric.cert_gamma_8_n4_k9_q2
+#print axioms CherlyPersymmetric.cert_c_q2_k7_d4_s3
+#print axioms CherlyPersymmetric.cert_c_q2_k8_d5_s4
+#print axioms CherlyPersymmetric.cert_c_q3_k5_d3_s2
+#print axioms CherlyPersymmetric.cert_c_q4_k4_d2_s2
+#print axioms CherlyPersymmetric.cert_boundary_corr_n2_i1_q2
+#print axioms CherlyPersymmetric.cert_boundary_corr_n3_i2_q2
+#print axioms CherlyPersymmetric.cert_subleading_q2_i8_k9
